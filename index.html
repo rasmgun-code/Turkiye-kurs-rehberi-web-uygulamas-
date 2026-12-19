@@ -12,6 +12,7 @@
       --text: #0f172a;
       --muted: #475569;
       --accent: #0f766e;
+      --accent-dark: #0d5e58;
       --border: #e2e8f0;
     }
     * { box-sizing: border-box; }
@@ -23,7 +24,7 @@
       padding: 16px;
     }
     .app {
-      max-width: 720px;
+      max-width: 760px;
       margin: 0 auto;
     }
     .header {
@@ -33,7 +34,7 @@
       border-radius: 16px;
       margin-bottom: 14px;
     }
-    .header h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    .header h1 { margin: 0 0 6px; font-size: 1.45rem; }
     .header p { margin: 0; opacity: 0.92; font-size: 0.95rem; }
     .panel {
       background: var(--card);
@@ -44,6 +45,10 @@
       display: grid;
       gap: 10px;
     }
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
     input, select {
       width: 100%;
       padding: 12px;
@@ -51,6 +56,46 @@
       border-radius: 10px;
       font-size: 1rem;
       background: #fff;
+      color: var(--text);
+    }
+    .search-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .search-btn:hover { background: var(--accent-dark); }
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 600px) {
+      .filters { grid-template-columns: 1fr; }
+    }
+    .summary {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0 4px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .reset-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      font-size: 0.9rem;
     }
     .card {
       background: var(--card);
@@ -64,7 +109,17 @@
       align-items: start;
     }
     .title { font-weight: 700; margin: 0 0 4px; }
-    .meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin: 0; line-height: 1.4; }
+    .badge {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+      margin-right: 4px;
+    }
     .fav-btn {
       border: 1px solid var(--border);
       background: #f8fafc;
@@ -80,49 +135,144 @@
       color: var(--accent);
       font-weight: 700;
     }
+    .load-more {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin: 6px 0 24px;
+    }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="header">
       <h1>Türkiye Kurs Rehberi</h1>
-      <p>Şehir, kategori ve favorilerine göre kursları incele.</p>
+      <p>81 il, tüm kurs kategorileri ve favorilerine göre ara ve incele.</p>
     </div>
 
     <div class="panel">
-      <input id="search" type="search" placeholder="Kurs, şehir veya kurum ara..." />
-      <select id="category">
-        <option value="all">Tüm Kategoriler</option>
-        <option value="Yazılım">Yazılım</option>
-        <option value="Dil">Dil</option>
-        <option value="Sınav">Sınav</option>
-        <option value="Tasarım">Tasarım</option>
-      </select>
-      <select id="onlyFav">
-        <option value="no">Tüm Kurslar</option>
-        <option value="yes">Sadece Favorilerim</option>
-      </select>
+      <div class="search-row">
+        <input id="search" type="search" placeholder="Kurs, il, kategori veya eğitim türü ara..." />
+        <button id="searchBtn" class="search-btn" type="button">Ara</button>
+      </div>
+      <div class="filters">
+        <select id="city">
+          <option value="all">Tüm İller (81 İl)</option>
+        </select>
+        <select id="category">
+          <option value="all">Tüm Kategoriler</option>
+        </select>
+        <select id="onlyFav">
+          <option value="no">Tüm Kurslar</option>
+          <option value="yes">Sadece Favorilerim</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="summary">
+      <span id="countText"></span>
+      <button id="resetBtn" class="reset-btn" type="button">Filtreleri Temizle</button>
     </div>
 
     <div id="list"></div>
+    <button id="loadMoreBtn" class="load-more" type="button" style="display:none;">Daha Fazla Göster</button>
   </div>
 
   <script>
-    const courses = [
-      { id: 1, name: "Web ve Mobil Yazılım", city: "İstanbul / Online", category: "Yazılım", mode: "Hibrit" },
-      { id: 2, name: "İngilizce Konuşma Pratiği", city: "Ankara / Online", category: "Dil", mode: "Online" },
-      { id: 3, name: "KPSS Genel Kültür - Yetenek", city: "Uşak", category: "Sınav", mode: "Yüz yüze" },
-      { id: 4, name: "UI/UX ve Grafik Tasarım", city: "İzmir / Online", category: "Tasarım", mode: "Online" },
-      { id: 5, name: "Python ve Veri Analizi", city: "Eskişehir / Online", category: "Yazılım", mode: "Online" }
+    const cities = [
+      "Adana", "Adıyaman", "Afyonkarahisar", "Ağrı", "Aksaray", "Amasya", "Ankara", "Antalya", "Ardahan",
+      "Artvin", "Aydın", "Balıkesir", "Bartın", "Batman", "Bayburt", "Bilecik", "Bingöl", "Bitlis", "Bolu",
+      "Burdur", "Bursa", "Çanakkale", "Çankırı", "Çorum", "Denizli", "Diyarbakır", "Düzce", "Edirne", "Elazığ",
+      "Erzincan", "Erzurum", "Eskişehir", "Gaziantep", "Giresun", "Gümüşhane", "Hakkari", "Hatay", "Iğdır",
+      "Isparta", "İstanbul", "İzmir", "Kahramanmaraş", "Karabük", "Karaman", "Kars", "Kastamonu", "Kayseri",
+      "Kırıkkale", "Kırklareli", "Kırşehir", "Kilis", "Kocaeli", "Konya", "Kütahya", "Malatya", "Manisa",
+      "Mardin", "Mersin", "Muğla", "Muş", "Nevşehir", "Niğde", "Ordu", "Osmaniye", "Rize", "Sakarya", "Samsun",
+      "Siirt", "Sinop", "Sivas", "Şanlıurfa", "Şırnak", "Tekirdağ", "Tokat", "Trabzon", "Tunceli", "Uşak",
+      "Van", "Yalova", "Yozgat", "Zonguldak"
     ];
 
-    const STORAGE_KEY = "tkr_favs_v1";
+    const courseTemplates = [
+      // Yazılım & Teknoloji
+      { name: "Web ve Mobil Yazılım Geliştirme", category: "Yazılım", mode: "Hibrit", level: "Başlangıç-Orta" },
+      { name: "Python ve Veri Analizi", category: "Yazılım", mode: "Online", level: "Başlangıç" },
+      { name: "Yapay Zeka ve Makine Öğrenmesi", category: "Yazılım", mode: "Online", level: "Orta-İleri" },
+      { name: "Siber Güvenlik ve Ağ Uzmanlığı", category: "Yazılım", mode: "Hibrit", level: "Orta" },
+      // Yabancı Dil
+      { name: "İngilizce Konuşma Pratiği (A1-C1)", category: "Dil", mode: "Online", level: "Tüm Seviyeler" },
+      { name: "Almanca (A1-B2) Hazırlık Kursu", category: "Dil", mode: "Hibrit", level: "Başlangıç-Orta" },
+      { name: "YDS / YÖKDİL / IELTS Hazırlık", category: "Dil", mode: "Online", level: "Orta-İleri" },
+      // Sınav Hazırlık
+      { name: "KPSS Genel Kültür - Genel Yetenek", category: "Sınav", mode: "Yüz yüze", level: "Yoğun" },
+      { name: "YKS (TYT - AYT) Hazırlık Programı", category: "Sınav", mode: "Yüz yüze", level: "Yoğun" },
+      { name: "DGS ve ALES Matematik - Türkçe", category: "Sınav", mode: "Hibrit", level: "Yoğun" },
+      { name: "LGS Hazırlık Kursu", category: "Sınav", mode: "Yüz yüze", level: "Ortaokul" },
+      // Tasarım & Medya
+      { name: "UI/UX ve Grafik Tasarım", category: "Tasarım", mode: "Online", level: "Başlangıç-Orta" },
+      { name: "Video Kurgu ve Animasyon", category: "Tasarım", mode: "Online", level: "Başlangıç" },
+      { name: "AutoCAD ve 3D Modelleme", category: "Tasarım", mode: "Hibrit", level: "Mesleki" },
+      // Meslek & Sertifika
+      { name: "Bilgisayarlı Muhasebe ve E-Fatura", category: "Meslek", mode: "Yüz yüze", level: "Sertifikalı" },
+      { name: "İnsan Kaynakları ve Bordro Uzmanlığı", category: "Meslek", mode: "Online", level: "Sertifikalı" },
+      { name: "Diksiyon, Hitabet ve Etkili İletişim", category: "Kişisel Gelişim", mode: "Yüz yüze", level: "Genel" },
+      { name: "İşaret Dili Eğitimi", category: "Kişisel Gelişim", mode: "Yüz yüze", level: "MEB Uyumlu" },
+      // Sürücü, Sanat, Müzik, Spor, Aşçılık
+      { name: "B Sınıfı Sürücü Kursu (Ehliyet)", category: "Sürücü Kursu", mode: "Yüz yüze", level: "Uygulamalı" },
+      { name: "Motosiklet (A / A2) Sürücü Eğitimi", category: "Sürücü Kursu", mode: "Yüz yüze", level: "Uygulamalı" },
+      { name: "Gitar, Bağlama ve Piyano Kursu", category: "Müzik & Sanat", mode: "Yüz yüze", level: "Tüm Seviyeler" },
+      { name: "Resim, Karakalem ve Seramik Atölyesi", category: "Müzik & Sanat", mode: "Yüz yüze", level: "Tüm Seviyeler" },
+      { name: "Yüzme, Fitness ve Pilates Eğitimi", category: "Spor", mode: "Yüz yüze", level: "Tüm Seviyeler" },
+      { name: "Aşçılık, Pastacılık ve Barista Eğitimi", category: "Gastronomi", mode: "Yüz yüze", level: "Uygulamalı" }
+    ];
+
+    const courses = [];
+    let nextId = 1;
+    cities.forEach(city => {
+      courseTemplates.forEach(t => {
+        courses.push({
+          id: nextId++,
+          name: t.name,
+          city,
+          category: t.category,
+          mode: t.mode,
+          level: t.level
+        });
+      });
+    });
+
+    const STORAGE_KEY = "tkr_favs_v2";
     let favs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let visibleLimit = 30;
 
     const listEl = document.getElementById("list");
     const searchEl = document.getElementById("search");
+    const searchBtn = document.getElementById("searchBtn");
+    const cityEl = document.getElementById("city");
     const categoryEl = document.getElementById("category");
     const onlyFavEl = document.getElementById("onlyFav");
+    const countTextEl = document.getElementById("countText");
+    const resetBtn = document.getElementById("resetBtn");
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+
+    cities.forEach(city => {
+      const opt = document.createElement("option");
+      opt.value = city;
+      opt.textContent = city;
+      cityEl.appendChild(opt);
+    });
+
+    const uniqueCategories = [...new Set(courseTemplates.map(c => c.category))];
+    uniqueCategories.forEach(cat => {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      categoryEl.appendChild(opt);
+    });
 
     function toggleFav(id) {
       if (favs.includes(id)) {
@@ -134,30 +284,46 @@
       render();
     }
 
+    function applySearch() {
+      visibleLimit = 30;
+      render();
+    }
+
     function render() {
-      const q = searchEl.value.trim().toLowerCase();
+      const q = searchEl.value.trim().toLocaleLowerCase("tr");
+      const city = cityEl.value;
       const cat = categoryEl.value;
       const favOnly = onlyFavEl.value === "yes";
 
       const filtered = courses.filter(c => {
-        const matchText = (c.name + " " + c.city + " " + c.category + " " + c.mode).toLowerCase().includes(q);
+        const text = `${c.name} ${c.city} ${c.category} ${c.mode} ${c.level}`.toLocaleLowerCase("tr");
+        const matchText = !q || text.includes(q);
+        const matchCity = city === "all" || c.city === city;
         const matchCat = cat === "all" || c.category === cat;
         const matchFav = !favOnly || favs.includes(c.id);
-        return matchText && matchCat && matchFav;
+        return matchText && matchCity && matchCat && matchFav;
       });
 
+      countTextEl.textContent = `${filtered.length} kurs bulundu`;
+
       if (!filtered.length) {
-        listEl.innerHTML = '<div class="card"><p class="meta">Aramana uygun kurs bulunamadı.</p></div>';
+        listEl.innerHTML = '<div class="card"><p class="meta">Aramana uygun kurs bulunamadı. Farklı bir şehir veya anahtar kelime deneyebilirsin.</p></div>';
+        loadMoreBtn.style.display = "none";
         return;
       }
 
-      listEl.innerHTML = filtered.map(c => {
+      const shown = filtered.slice(0, visibleLimit);
+      listEl.innerHTML = shown.map(c => {
         const isFav = favs.includes(c.id);
         return `
           <div class="card">
             <div>
               <p class="title">${c.name}</p>
-              <p class="meta">${c.city} · ${c.category} · ${c.mode}</p>
+              <p class="meta">${c.city} · ${c.category}</p>
+              <div>
+                <span class="badge">${c.mode}</span>
+                <span class="badge">${c.level}</span>
+              </div>
             </div>
             <button class="fav-btn ${isFav ? "active" : ""}" onclick="toggleFav(${c.id})">
               ${isFav ? "★ Favori" : "☆ Kaydet"}
@@ -165,11 +331,36 @@
           </div>
         `;
       }).join("");
+
+      if (filtered.length > visibleLimit) {
+        loadMoreBtn.style.display = "block";
+        loadMoreBtn.textContent = `Daha Fazla Göster (${filtered.length - visibleLimit} kurs daha)`;
+      } else {
+        loadMoreBtn.style.display = "none";
+      }
     }
 
-    searchEl.addEventListener("input", render);
-    categoryEl.addEventListener("change", render);
-    onlyFavEl.addEventListener("change", render);
+    searchBtn.addEventListener("click", applySearch);
+    searchEl.addEventListener("input", applySearch);
+    searchEl.addEventListener("keydown", e => {
+      if (e.key === "Enter") applySearch();
+    });
+    cityEl.addEventListener("change", applySearch);
+    categoryEl.addEventListener("change", applySearch);
+    onlyFavEl.addEventListener("change", applySearch);
+    resetBtn.addEventListener("click", () => {
+      searchEl.value = "";
+      cityEl.value = "all";
+      categoryEl.value = "all";
+      onlyFavEl.value = "no";
+      visibleLimit = 30;
+      render();
+    });
+    loadMoreBtn.addEventListener("click", () => {
+      visibleLimit += 30;
+      render();
+    });
+
     render();
   </script>
 </body>
