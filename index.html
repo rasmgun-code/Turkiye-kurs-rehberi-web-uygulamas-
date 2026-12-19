@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Türkiye Kurs Rehberi</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f766e;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .header {
+      background: var(--accent);
+      color: #fff;
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+    }
+    .header h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    .header p { margin: 0; opacity: 0.92; font-size: 0.95rem; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+    .title { font-weight: 700; margin: 0 0 4px; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
+    .fav-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fav-btn.active {
+      background: #ccfbf1;
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Türkiye Kurs Rehberi</h1>
+      <p>Şehir, kategori ve favorilerine göre kursları incele.</p>
+    </div>
+
+    <div class="panel">
+      <input id="search" type="search" placeholder="Kurs, şehir veya kurum ara..." />
+      <select id="category">
+        <option value="all">Tüm Kategoriler</option>
+        <option value="Yazılım">Yazılım</option>
+        <option value="Dil">Dil</option>
+        <option value="Sınav">Sınav</option>
+        <option value="Tasarım">Tasarım</option>
+      </select>
+      <select id="onlyFav">
+        <option value="no">Tüm Kurslar</option>
+        <option value="yes">Sadece Favorilerim</option>
+      </select>
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <script>
+    const courses = [
+      { id: 1, name: "Web ve Mobil Yazılım", city: "İstanbul / Online", category: "Yazılım", mode: "Hibrit" },
+      { id: 2, name: "İngilizce Konuşma Pratiği", city: "Ankara / Online", category: "Dil", mode: "Online" },
+      { id: 3, name: "KPSS Genel Kültür - Yetenek", city: "Uşak", category: "Sınav", mode: "Yüz yüze" },
+      { id: 4, name: "UI/UX ve Grafik Tasarım", city: "İzmir / Online", category: "Tasarım", mode: "Online" },
+      { id: 5, name: "Python ve Veri Analizi", city: "Eskişehir / Online", category: "Yazılım", mode: "Online" }
+    ];
+
+    const STORAGE_KEY = "tkr_favs_v1";
+    let favs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    const listEl = document.getElementById("list");
+    const searchEl = document.getElementById("search");
+    const categoryEl = document.getElementById("category");
+    const onlyFavEl = document.getElementById("onlyFav");
+
+    function toggleFav(id) {
+      if (favs.includes(id)) {
+        favs = favs.filter(x => x !== id);
+      } else {
+        favs.push(id);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(favs));
+      render();
+    }
+
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const cat = categoryEl.value;
+      const favOnly = onlyFavEl.value === "yes";
+
+      const filtered = courses.filter(c => {
+        const matchText = (c.name + " " + c.city + " " + c.category + " " + c.mode).toLowerCase().includes(q);
+        const matchCat = cat === "all" || c.category === cat;
+        const matchFav = !favOnly || favs.includes(c.id);
+        return matchText && matchCat && matchFav;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="card"><p class="meta">Aramana uygun kurs bulunamadı.</p></div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const isFav = favs.includes(c.id);
+        return `
+          <div class="card">
+            <div>
+              <p class="title">${c.name}</p>
+              <p class="meta">${c.city} · ${c.category} · ${c.mode}</p>
+            </div>
+            <button class="fav-btn ${isFav ? "active" : ""}" onclick="toggleFav(${c.id})">
+              ${isFav ? "★ Favori" : "☆ Kaydet"}
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    searchEl.addEventListener("input", render);
+    categoryEl.addEventListener("change", render);
+    onlyFavEl.addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>
