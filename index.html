@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f766e" />
-  <title>Türkiye Kurs Rehberi</title>
+  <title>Türkiye Devlet Kurs Rehberi</title>
   <style>
     :root {
       --bg: #f4f7f6;
@@ -24,7 +24,7 @@
       padding: 16px;
     }
     .app {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
     }
     .header {
@@ -35,7 +35,7 @@
       margin-bottom: 14px;
     }
     .header h1 { margin: 0 0 6px; font-size: 1.45rem; }
-    .header p { margin: 0; opacity: 0.92; font-size: 0.95rem; }
+    .header p { margin: 0; opacity: 0.94; font-size: 0.95rem; }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
@@ -72,10 +72,13 @@
     .search-btn:hover { background: var(--accent-dark); }
     .filters {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
     }
-    @media (max-width: 600px) {
+    @media (max-width: 720px) {
+      .filters { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
       .filters { grid-template-columns: 1fr; }
     }
     .summary {
@@ -107,8 +110,20 @@
       justify-content: space-between;
       gap: 12px;
       align-items: start;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
-    .title { font-weight: 700; margin: 0 0 4px; }
+    .card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .card-link {
+      flex: 1;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .title { font-weight: 700; margin: 0 0 4px; color: var(--text); }
+    .card-link:hover .title { color: var(--accent); text-decoration: underline; }
     .meta { color: var(--muted); font-size: 0.9rem; margin: 0; line-height: 1.4; }
     .badge {
       display: inline-block;
@@ -119,6 +134,11 @@
       background: #f1f5f9;
       color: #334155;
       margin-right: 4px;
+    }
+    .badge.institution {
+      background: #ccfbf1;
+      color: var(--accent-dark);
+      font-weight: 600;
     }
     .fav-btn {
       border: 1px solid var(--border);
@@ -152,18 +172,21 @@
 <body>
   <div class="app">
     <div class="header">
-      <h1>Türkiye Kurs Rehberi</h1>
-      <p>81 il, tüm kurs kategorileri ve favorilerine göre ara ve incele.</p>
+      <h1>Türkiye Devlet Kurs Rehberi</h1>
+      <p>Halk Eğitim, Belediye, Gençlik ve Spor, İŞKUR ve kamu kursları — karta tıklayarak resmi sayfaya git.</p>
     </div>
 
     <div class="panel">
       <div class="search-row">
-        <input id="search" type="search" placeholder="Kurs, il, kategori veya eğitim türü ara..." />
+        <input id="search" type="search" placeholder="Kurs, il, kurum veya kategori ara..." />
         <button id="searchBtn" class="search-btn" type="button">Ara</button>
       </div>
       <div class="filters">
         <select id="city">
           <option value="all">Tüm İller (81 İl)</option>
+        </select>
+        <select id="institution">
+          <option value="all">Tüm Kamu Kurumları</option>
         </select>
         <select id="category">
           <option value="all">Tüm Kategoriler</option>
@@ -197,55 +220,68 @@
       "Van", "Yalova", "Yozgat", "Zonguldak"
     ];
 
-    const courseTemplates = [
-      // Yazılım & Teknoloji
-      { name: "Web ve Mobil Yazılım Geliştirme", category: "Yazılım", mode: "Hibrit", level: "Başlangıç-Orta" },
-      { name: "Python ve Veri Analizi", category: "Yazılım", mode: "Online", level: "Başlangıç" },
-      { name: "Yapay Zeka ve Makine Öğrenmesi", category: "Yazılım", mode: "Online", level: "Orta-İleri" },
-      { name: "Siber Güvenlik ve Ağ Uzmanlığı", category: "Yazılım", mode: "Hibrit", level: "Orta" },
-      // Yabancı Dil
-      { name: "İngilizce Konuşma Pratiği (A1-C1)", category: "Dil", mode: "Online", level: "Tüm Seviyeler" },
-      { name: "Almanca (A1-B2) Hazırlık Kursu", category: "Dil", mode: "Hibrit", level: "Başlangıç-Orta" },
-      { name: "YDS / YÖKDİL / IELTS Hazırlık", category: "Dil", mode: "Online", level: "Orta-İleri" },
-      // Sınav Hazırlık
-      { name: "KPSS Genel Kültür - Genel Yetenek", category: "Sınav", mode: "Yüz yüze", level: "Yoğun" },
-      { name: "YKS (TYT - AYT) Hazırlık Programı", category: "Sınav", mode: "Yüz yüze", level: "Yoğun" },
-      { name: "DGS ve ALES Matematik - Türkçe", category: "Sınav", mode: "Hibrit", level: "Yoğun" },
-      { name: "LGS Hazırlık Kursu", category: "Sınav", mode: "Yüz yüze", level: "Ortaokul" },
-      // Tasarım & Medya
-      { name: "UI/UX ve Grafik Tasarım", category: "Tasarım", mode: "Online", level: "Başlangıç-Orta" },
-      { name: "Video Kurgu ve Animasyon", category: "Tasarım", mode: "Online", level: "Başlangıç" },
-      { name: "AutoCAD ve 3D Modelleme", category: "Tasarım", mode: "Hibrit", level: "Mesleki" },
-      // Meslek & Sertifika
-      { name: "Bilgisayarlı Muhasebe ve E-Fatura", category: "Meslek", mode: "Yüz yüze", level: "Sertifikalı" },
-      { name: "İnsan Kaynakları ve Bordro Uzmanlığı", category: "Meslek", mode: "Online", level: "Sertifikalı" },
-      { name: "Diksiyon, Hitabet ve Etkili İletişim", category: "Kişisel Gelişim", mode: "Yüz yüze", level: "Genel" },
-      { name: "İşaret Dili Eğitimi", category: "Kişisel Gelişim", mode: "Yüz yüze", level: "MEB Uyumlu" },
-      // Sürücü, Sanat, Müzik, Spor, Aşçılık
-      { name: "B Sınıfı Sürücü Kursu (Ehliyet)", category: "Sürücü Kursu", mode: "Yüz yüze", level: "Uygulamalı" },
-      { name: "Motosiklet (A / A2) Sürücü Eğitimi", category: "Sürücü Kursu", mode: "Yüz yüze", level: "Uygulamalı" },
-      { name: "Gitar, Bağlama ve Piyano Kursu", category: "Müzik & Sanat", mode: "Yüz yüze", level: "Tüm Seviyeler" },
-      { name: "Resim, Karakalem ve Seramik Atölyesi", category: "Müzik & Sanat", mode: "Yüz yüze", level: "Tüm Seviyeler" },
-      { name: "Yüzme, Fitness ve Pilates Eğitimi", category: "Spor", mode: "Yüz yüze", level: "Tüm Seviyeler" },
-      { name: "Aşçılık, Pastacılık ve Barista Eğitimi", category: "Gastronomi", mode: "Yüz yüze", level: "Uygulamalı" }
+    const publicCourseTemplates = [
+      {
+        name: "Halk Eğitim Merkezleri Kursları (e-Yaygın)",
+        institution: "Halk Eğitim (MEB)",
+        category: "Meslek & Sanat",
+        mode: "Yüz yüze",
+        url: "https://e-yaygin.meb.gov.tr/"
+      },
+      {
+        name: "Gençlik Merkezleri ve Spor Kursları",
+        institution: "Gençlik ve Spor Bakanlığı",
+        category: "Spor & Gençlik",
+        mode: "Yüz yüze",
+        url: "https://genclikhizmetleri.gsb.gov.tr/"
+      },
+      {
+        name: "Belediye Kursları ve Akademileri",
+        institution: "Belediye",
+        category: "Belediye Eğitimi",
+        mode: "Yüz yüze / Hibrit",
+        url: "https://www.turkiye.gov.tr/belediye-hizmetleri"
+      },
+      {
+        name: "İŞKUR Mesleki Eğitim Kursları",
+        institution: "İŞKUR",
+        category: "İstihdam",
+        mode: "Yüz yüze",
+        url: "https://esube.iskur.gov.tr/"
+      },
+      {
+        name: "BTK Akademi Dijital ve Yazılım Eğitimleri",
+        institution: "BTK Akademi",
+        category: "Yazılım & Teknoloji",
+        mode: "Online",
+        url: "https://www.btkakademi.gov.tr/"
+      },
+      {
+        name: "Yabancı Dil ve Genel Kültür Kursları (Kamu)",
+        institution: "Halk Eğitim (MEB)",
+        category: "Dil",
+        mode: "Yüz yüze",
+        url: "https://e-yaygin.meb.gov.tr/"
+      }
     ];
 
     const courses = [];
     let nextId = 1;
     cities.forEach(city => {
-      courseTemplates.forEach(t => {
+      publicCourseTemplates.forEach(t => {
         courses.push({
           id: nextId++,
-          name: t.name,
+          name: `${city} — ${t.name}`,
           city,
+          institution: t.institution,
           category: t.category,
           mode: t.mode,
-          level: t.level
+          url: t.url
         });
       });
     });
 
-    const STORAGE_KEY = "tkr_favs_v2";
+    const STORAGE_KEY = "tkr_public_favs_v1";
     let favs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     let visibleLimit = 30;
 
@@ -253,6 +289,7 @@
     const searchEl = document.getElementById("search");
     const searchBtn = document.getElementById("searchBtn");
     const cityEl = document.getElementById("city");
+    const institutionEl = document.getElementById("institution");
     const categoryEl = document.getElementById("category");
     const onlyFavEl = document.getElementById("onlyFav");
     const countTextEl = document.getElementById("countText");
@@ -266,8 +303,14 @@
       cityEl.appendChild(opt);
     });
 
-    const uniqueCategories = [...new Set(courseTemplates.map(c => c.category))];
-    uniqueCategories.forEach(cat => {
+    [...new Set(publicCourseTemplates.map(c => c.institution))].forEach(inst => {
+      const opt = document.createElement("option");
+      opt.value = inst;
+      opt.textContent = inst;
+      institutionEl.appendChild(opt);
+    });
+
+    [...new Set(publicCourseTemplates.map(c => c.category))].forEach(cat => {
       const opt = document.createElement("option");
       opt.value = cat;
       opt.textContent = cat;
@@ -292,22 +335,24 @@
     function render() {
       const q = searchEl.value.trim().toLocaleLowerCase("tr");
       const city = cityEl.value;
+      const inst = institutionEl.value;
       const cat = categoryEl.value;
       const favOnly = onlyFavEl.value === "yes";
 
       const filtered = courses.filter(c => {
-        const text = `${c.name} ${c.city} ${c.category} ${c.mode} ${c.level}`.toLocaleLowerCase("tr");
+        const text = `${c.name} ${c.city} ${c.institution} ${c.category} ${c.mode}`.toLocaleLowerCase("tr");
         const matchText = !q || text.includes(q);
         const matchCity = city === "all" || c.city === city;
+        const matchInst = inst === "all" || c.institution === inst;
         const matchCat = cat === "all" || c.category === cat;
         const matchFav = !favOnly || favs.includes(c.id);
-        return matchText && matchCity && matchCat && matchFav;
+        return matchText && matchCity && matchInst && matchCat && matchFav;
       });
 
-      countTextEl.textContent = `${filtered.length} kurs bulundu`;
+      countTextEl.textContent = `${filtered.length} kamu kursu bulundu`;
 
       if (!filtered.length) {
-        listEl.innerHTML = '<div class="card"><p class="meta">Aramana uygun kurs bulunamadı. Farklı bir şehir veya anahtar kelime deneyebilirsin.</p></div>';
+        listEl.innerHTML = '<div class="card"><p class="meta">Aramana uygun devlet kursu bulunamadı.</p></div>';
         loadMoreBtn.style.display = "none";
         return;
       }
@@ -317,15 +362,15 @@
         const isFav = favs.includes(c.id);
         return `
           <div class="card">
-            <div>
-              <p class="title">${c.name}</p>
-              <p class="meta">${c.city} · ${c.category}</p>
+            <a class="card-link" href="${c.url}" target="_blank" rel="noopener noreferrer">
+              <p class="title">${c.name} ↗</p>
+              <p class="meta">${c.city} · ${c.category} · ${c.mode}</p>
               <div>
-                <span class="badge">${c.mode}</span>
-                <span class="badge">${c.level}</span>
+                <span class="badge institution">${c.institution}</span>
+                <span class="badge">Resmi Sayfaya Git</span>
               </div>
-            </div>
-            <button class="fav-btn ${isFav ? "active" : ""}" onclick="toggleFav(${c.id})">
+            </a>
+            <button class="fav-btn ${isFav ? "active" : ""}" type="button" onclick="toggleFav(${c.id})">
               ${isFav ? "★ Favori" : "☆ Kaydet"}
             </button>
           </div>
@@ -346,11 +391,13 @@
       if (e.key === "Enter") applySearch();
     });
     cityEl.addEventListener("change", applySearch);
+    institutionEl.addEventListener("change", applySearch);
     categoryEl.addEventListener("change", applySearch);
     onlyFavEl.addEventListener("change", applySearch);
     resetBtn.addEventListener("click", () => {
       searchEl.value = "";
       cityEl.value = "all";
+      institutionEl.value = "all";
       categoryEl.value = "all";
       onlyFavEl.value = "no";
       visibleLimit = 30;
